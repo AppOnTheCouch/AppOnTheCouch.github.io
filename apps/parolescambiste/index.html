@@ -50,7 +50,7 @@ h1{font:700 26px/1.1 Fraunces,Georgia,serif;margin:0}
  <div><h1>Parole Scambiste</h1><p class="tagline">Scambi discreti tra lettere consenzienti</p><p class="sub" id="sub">Puzzle del giorno</p></div>
 </header>
 <div class="board" id="board" aria-label="Griglia di gioco"></div>
-<div class="bar"><span class="cnt" id="cnt">15</span><span class="cntl">scambi rimasti</span></div>
+<div class="bar"><span class="cnt" id="cnt">12</span><span class="cntl">scambi rimasti</span></div>
 <style>
 .ctl{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 .btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#ffffff22;color:var(--ink);font-weight:700}
@@ -80,7 +80,7 @@ h1{font:700 26px/1.1 Fraunces,Georgia,serif;margin:0}
  <ul>
   <li>Scambia due lettere toccandole una dopo l'altra, oppure trascinandone una sull'altra.</li>
   <li>Devi ricomporre 6 parole di 5 lettere: 3 orizzontali e 3 verticali.</li>
-  <li>Hai 15 scambi. Il minimo per risolvere è sempre 10: ogni scambio avanzato vale una stella, quindi al massimo 5.</li>
+  <li>Hai 12 scambi. Il minimo per risolvere è sempre 10: con 10 scambi prendi 3 stelle, con 11 due, con 12 una.</li>
   <li><span class="sw" style="background:var(--ok)"></span>posto giusto (bloccata) · <span class="sw" style="background:var(--near)"></span>la lettera c'è in quella parola ma in un'altra casella · <span class="sw" style="background:var(--tile)"></span>non serve in quella parola.</li>
   <li>Le caselle d'incrocio valgono sia per la parola orizzontale sia per quella verticale.</li>
  </ul>
@@ -95,7 +95,7 @@ const API='https://parole-scambiste.federico-battaglia.workers.dev';
 const CELLS=[];for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(r%2==0||c%2==0)CELLS.push([r,c]);
 const WORDS=[];[0,2,4].forEach(r=>WORDS.push(CELLS.map((x,i)=>x[0]==r?i:-1).filter(i=>i>=0)));[0,2,4].forEach(c=>WORDS.push(CELLS.map((x,i)=>x[1]==c?i:-1).filter(i=>i>=0)));
 const board=document.getElementById('board'),cntEl=document.getElementById('cnt'),msg=document.getElementById('msg'),sub=document.getElementById('sub'),nextEl=document.getElementById('next');
-let sol='',init='',num=0,cur=[],left=15,sel=-1,done=true;
+let sol='',init='',num=0,cur=[],max=12,left=12,sel=-1,done=true;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function colors(){const col=cur.map((ch,i)=>ch==sol[i]?'g':'');
  WORDS.forEach(w=>{const need={};w.forEach(i=>{if(col[i]!='g')need[sol[i]]=(need[sol[i]]||0)+1});
@@ -104,7 +104,9 @@ function render(){const col=colors();let h='';let k=0;
  for(let r=0;r<5;r++)for(let c=0;c<5;c++){if(r%2&&c%2){h+='<div class="t hole"></div>';continue}
   const i=k++;h+=`<div class="t ${col[i]} ${i==sel?'sel':''}" data-i="${i}" tabindex="${col[i]=='g'||done?-1:0}" role="button" aria-label="${cur[i]}">${cur[i]}</div>`}
  board.innerHTML=h;cntEl.textContent=left}
-function save(){store.set('pd_'+num,{cur,left,done})}
+function save(){store.set('pd_'+num,{cur,left,done,max})}
+const MIN=10;const maxStars=()=>max-MIN+1;const stars=()=>cur.join('')==sol?Math.min(left+1,maxStars()):0;
+const starStr=()=>'★'.repeat(stars())+'☆'.repeat(Math.max(0,maxStars()-stars()));
 function swap(a,b){if(a==b||done)return;if(cur[a]==sol[a]||cur[b]==sol[b])return;
  [cur[a],cur[b]]=[cur[b],cur[a]];left--;sel=-1;render();
  if(cur.join('')==sol){done=true;save();finish(true,true)}else if(left<=0){done=true;save();finish(false,true)}else save()}
@@ -115,16 +117,16 @@ const END={
  zero:['All\'ultimo scambio, ma tutti in coppia.','Salvato dal gong: le luci si stavano già accendendo.','Ultimo ballo, coppia giusta. Per un pelo.'],
  lose:['Sarà per la prossima volta, non ti abbattere.','Non ti abbattere: domani c\'è un\'altra serata.','Stavolta è andata così. Ci riprovi domani?','Peccato, ci eri vicino. Sarà per la prossima volta.']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function winLine(n){return pick(n>=5?END.top:n>=3?END.good:n>=1?END.low:END.zero)}
+function winLine(){return pick(left>=max-MIN?END.top:left<=0?END.zero:END.good.concat(END.low))}
 function shareText(win){
  const saved=cur;cur=init.split('');const col=colors();cur=saved;
  let k=0,g='';for(let r=0;r<5;r++){for(let c=0;c<5;c++){if(r%2&&c%2){g+='  ';continue}const x=col[k++];g+=x=='g'?'🟩':x=='y'?'🟨':'⬜'}g+='\n'}
  const n='n. '+num;
- return `Parole Scambiste ${n}\n`+(win?`${'★'.repeat(left)}${'☆'.repeat(Math.max(0,5-left))} · ${15-left} scambi su 15`:'15 scambi non sono bastati. Sarà per la prossima volta!')+`\n\nCome si presentavano a inizio serata:\n${g.trimEnd()}`}
+ return `Parole Scambiste ${n}\n`+(win?`${starStr()} · ${max-left} scambi su ${max}`:`${max} scambi non sono bastati. Sarà per la prossima volta!`)+`\n\nCome si presentavano a inizio serata:\n${g.trimEnd()}`}
 function words(){return WORDS.map(w=>w.map(i=>sol[i]).join(''))}
 function finish(_,fresh){const win=cur.join('')==sol;
- if(fresh){const s=store.get('pstats',{p:0,w:0,stars:0,str:0,best:0,last:0});s.p++;if(win){s.w++;s.stars+=left;s.str=(s.last==num-1)?s.str+1:1;s.last=num;s.best=Math.max(s.best,s.str)}else{s.str=0;s.last=0}store.set('pstats',s);stats()}
- msg.innerHTML=win?`<h2>Tutti in coppia!</h2><div class="stars">${'★'.repeat(left)}${'☆'.repeat(Math.max(0,5-left))}</div><div>${winLine(left)}</div>`
+ if(fresh){const s=store.get('pstats',{p:0,w:0,stars:0,str:0,best:0,last:0});s.p++;if(win){s.w++;s.stars+=stars();s.str=(s.last==num-1)?s.str+1:1;s.last=num;s.best=Math.max(s.best,s.str)}else{s.str=0;s.last=0}store.set('pstats',s);stats()}
+ msg.innerHTML=win?`<h2>Tutti in coppia!</h2><div class="stars">${starStr()}</div><div>${winLine()}</div>`
   :`<h2>Peccato!</h2><div>${pick(END.lose)}</div><div style="margin-top:6px">Le parole erano:</div>`;
  msg.innerHTML+=`<div class="words">${words().map(w=>`<span>${w}</span>`).join('')}</div>`;
  const st=shareText(win);const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -157,9 +159,9 @@ async function start(){sub.textContent='Carico il puzzle di oggi…';
  try{const r=await fetch(API,{cache:'no-store'});const d=await r.json();
   if(!r.ok){sub.textContent=d.errore||'Puzzle non disponibile';board.innerHTML='';return}
   if(d.data==loadedDay)return;loadedDay=d.data;
-  sol=d.soluzione;init=d.iniziale;num=d.numero;cur=init.split('');left=d.scambi||15;sel=-1;done=false;msg.className='msg';
+  sol=d.soluzione;init=d.iniziale;num=d.numero;cur=init.split('');max=d.scambi||12;left=max;sel=-1;done=false;msg.className='msg';
   sub.textContent='Puzzle n. '+num;
-  const s=store.get('pd_'+num,null);if(s){cur=s.cur;left=s.left;done=s.done}
+  const s=store.get('pd_'+num,null);if(s){cur=s.cur;left=s.left;done=s.done;max=s.max||(s.left>12?15:max)}
   render();if(done)finish(false)
  }catch(e){sub.textContent='Non riesco a caricare il puzzle. Controlla la connessione e ricarica la pagina.'}}
 stats();start();tick();setInterval(tick,1000);
