@@ -43,6 +43,9 @@ h1{font:700 26px/1.1 Fraunces,Georgia,serif;margin:0}
 .share pre{margin:0;background:#0003;padding:10px 14px;border-radius:10px;font:15px/1.35 system-ui,sans-serif;text-align:left;white-space:pre-wrap}
 .share .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .share a{text-decoration:none;display:inline-flex;align-items:center}
+.opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.opt{min-height:36px;padding:0 12px;border-radius:99px;border:2px solid #ffffff55;background:transparent;color:var(--ink);font-weight:700;font-size:14px}
+.opt[aria-checked=true]{background:var(--tile);color:var(--tink);border-color:var(--tile)}
 .wa{background:#25d366!important;color:#06341b!important}
 </style>
 <div class="wrap">
@@ -118,19 +121,26 @@ const END={
  lose:['Sarà per la prossima volta, non ti abbattere.','Non ti abbattere: domani c\'è un\'altra serata.','Stavolta è andata così. Ci riprovi domani?','Peccato, ci eri vicino. Sarà per la prossima volta.']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function winLine(){return pick(left>=max-MIN?END.top:left<=0?END.zero:END.good.concat(END.low))}
-function shareText(win){
- const saved=cur;cur=init.split('');const col=colors();cur=saved;
- let k=0,g='';for(let r=0;r<5;r++){for(let c=0;c<5;c++){if(r%2&&c%2){g+='  ';continue}const x=col[k++];g+=x=='g'?'🟩':x=='y'?'🟨':'⬜'}g+='\n'}
- const n='n. '+num;
- return `Parole Scambiste ${n}\n`+(win?`${starStr()} · ${max-left} scambi su ${max}`:`${max} scambi non sono bastati. Sarà per la prossima volta!`)+`\n\nCome si presentavano a inizio serata:\n${g.trimEnd()}`}
+// Testi da condividere. kind: 'anon' schema anonimo, 'full' schema con lettere (solo se non risolto), 'res' solo risultato.
+function grid(letters,withLetters){const saved=cur;cur=letters;const col=colors();cur=saved;
+ let k=0,out=[];for(let r=0;r<5;r++){let e='',l=[];for(let c=0;c<5;c++){if(r%2&&c%2){e+='🟦';l.push('·');continue}const i=k++;const x=col[i];e+=x=='g'?'🟩':x=='y'?'🟨':'⬜';l.push(letters[i].toUpperCase())}
+  out.push(withLetters?e+'  '+l.join(' '):e)}return out.join('\n')}
+function shareText(win,kind){
+ const n='n. '+num,head=`Parole Scambiste ${n}`;
+ if(kind=='res')return win?`Ho risolto Parole Scambiste ${n} in ${max-left} scambi su ${max} ${starStr()}`:`Parole Scambiste ${n}: stavolta ${max} scambi non mi sono bastati.`;
+ const line=win?`${starStr()} · ${max-left} scambi su ${max}`:`${max} scambi non sono bastati. Sarà per la prossima volta!`;
+ if(win)return `${head}\n${line}\n\nCome si presentavano a inizio serata:\n${grid(init.split(''),false)}`;
+ return `${head}\n${line}\n\nCome sono rimasti a fine serata:\n${grid(cur,kind=='full')}`}
 function words(){return WORDS.map(w=>w.map(i=>sol[i]).join(''))}
 function finish(_,fresh){const win=cur.join('')==sol;
  if(fresh){const s=store.get('pstats',{p:0,w:0,stars:0,str:0,best:0,last:0});s.p++;if(win){s.w++;s.stars+=stars();s.str=(s.last==num-1)?s.str+1:1;s.last=num;s.best=Math.max(s.best,s.str)}else{s.str=0;s.last=0}store.set('pstats',s);stats()}
  msg.innerHTML=win?`<h2>Tutti in coppia!</h2><div class="stars">${starStr()}</div><div>${winLine()}</div>`
   :`<h2>Peccato!</h2><div>${pick(END.lose)}</div>`;
  if(win)msg.innerHTML+=`<div class="words">${words().map(w=>`<span>${w}</span>`).join('')}</div>`;
- const st=shareText(win);const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- msg.innerHTML+=`<div class="share"><pre>${esc(st)}</pre><div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(st)}" target="_blank" rel="noopener">Condividi su WhatsApp</a><button class="btn pri" id="cp">Copia risultato</button></div></div>`;
+ const kinds=win?[['anon','Schema'],['res','Solo risultato']]:[['anon','Schema anonimo'],['full','Schema con lettere'],['res','Solo risultato']];
+ msg.innerHTML+=`<div class="share"><div class="opts" role="radiogroup" aria-label="Cosa condividere">${kinds.map(([k,l],i)=>`<button class="opt" role="radio" aria-checked="${i==0}" data-k="${k}">${l}</button>`).join('')}</div><pre id="sp"></pre><div class="row"><a class="btn wa" id="wa" target="_blank" rel="noopener">Condividi su WhatsApp</a><button class="btn pri" id="cp">Copia</button></div></div>`;
+ let st='';const pickKind=k=>{st=shareText(win,k);document.getElementById('sp').textContent=st;document.getElementById('wa').href='https://wa.me/?text='+encodeURIComponent(st);document.getElementById('cp').textContent='Copia';msg.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-checked',b.dataset.k==k))};
+ msg.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pickKind(b.dataset.k));pickKind(kinds[0][0]);
  document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.writeText(st);e.target.textContent='Copiato!'}catch(err){e.target.textContent='Copia non riuscita'}};
  msg.className='msg on';
  render()}
