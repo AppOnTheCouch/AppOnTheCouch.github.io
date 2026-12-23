@@ -40,7 +40,7 @@ h1{font:700 26px/1.1 Fraunces,Georgia,serif;margin:0}
 .cnt{font:700 34px/1 Fraunces,Georgia,serif}
 .cntl{font-size:14px;opacity:.85}
 .share{margin-top:14px;display:flex;flex-direction:column;gap:10px;align-items:center}
-.share pre{margin:0;background:#0003;padding:10px 14px;border-radius:10px;font:15px/1.35 system-ui,sans-serif;text-align:left;white-space:pre-wrap}
+.share pre{margin:0;background:#0003;padding:10px 14px;border-radius:10px;font:15px/1.35 system-ui,sans-serif;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 .share .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .share a{text-decoration:none;display:inline-flex;align-items:center}
 .opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
@@ -125,12 +125,17 @@ function winLine(){return pick(left>=max-MIN?END.top:left<=0?END.zero:END.good.c
 function grid(letters,withLetters){const saved=cur;cur=letters;const col=colors();cur=saved;
  let k=0,out=[];for(let r=0;r<5;r++){let e='',l=[];for(let c=0;c<5;c++){if(r%2&&c%2){e+='🟦';l.push('·');continue}const i=k++;const x=col[i];e+=x=='g'?'🟩':x=='y'?'🟨':'⬜';l.push(letters[i].toUpperCase())}
   out.push(withLetters?e+'  '+l.join(' '):e)}return out.join('\n')}
-function shareText(win,kind){
+// Quando l'app esce, inserire qui gli indirizzi degli store: finché sono vuoti la riga non compare.
+const SITE='https://apponthecouch.github.io/apps/parolescambiste/',IOS_URL='',ANDROID_URL='';
+function invite(){const s=[IOS_URL&&`iPhone: ${IOS_URL}`,ANDROID_URL&&`Android: ${ANDROID_URL}`].filter(Boolean);
+ return `\n\nProvaci anche tu su: ${SITE}`+(s.length?`\n\nO scarica l'app:\n${s.join('\n')}`:'')}
+function shareText(win,kind){return shareBody(win,kind)+invite()}
+function shareBody(win,kind){
  const n='n. '+num,head=`Parole Scambiste ${n}`;
  if(kind=='res')return win?`Ho risolto Parole Scambiste ${n} in ${max-left} scambi su ${max} ${starStr()}`:`Parole Scambiste ${n}: stavolta ${max} scambi non mi sono bastati.`;
  const line=win?`${starStr()} · ${max-left} scambi su ${max}`:`${max} scambi non sono bastati. Sarà per la prossima volta!`;
- if(win)return `${head}\n${line}\n\nCome si presentavano a inizio serata:\n${grid(init.split(''),false)}`;
- return `${head}\n${line}\n\nCome sono rimasti a fine serata:\n${grid(cur,kind=='full')}`}
+ if(win)return `${head}\n${line}\n\nCome si presentavano a inizio gioco:\n${grid(init.split(''),false)}`;
+ return `${head}\n${line}\n\nCome sono rimasti a fine gioco:\n${grid(cur,kind=='full')}`}
 function words(){return WORDS.map(w=>w.map(i=>sol[i]).join(''))}
 function finish(_,fresh){const win=cur.join('')==sol;
  if(fresh){const s=store.get('pstats',{p:0,w:0,stars:0,str:0,best:0,last:0});s.p++;if(win){s.w++;s.stars+=stars();s.str=(s.last==num-1)?s.str+1:1;s.last=num;s.best=Math.max(s.best,s.str)}else{s.str=0;s.last=0}store.set('pstats',s);stats()}
