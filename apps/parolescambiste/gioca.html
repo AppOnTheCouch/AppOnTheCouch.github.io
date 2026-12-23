@@ -114,7 +114,7 @@ function swap(a,b){if(a==b||done)return;if(cur[a]==sol[a]||cur[b]==sol[b])return
  [cur[a],cur[b]]=[cur[b],cur[a]];left--;sel=-1;render();
  if(cur.join('')==sol){done=true;save();finish(true,true)}else if(left<=0){done=true;save();finish(false,true)}else save()}
 const END={
- top:['Serata perfetta: tutte le parole tornano a casa felici.','Cinque stelle e nessun imbarazzo: sei un professionista.','Dieci scambi, zero rimpianti. Leggenda del locale.','Tutti soddisfatti, nessun pettegolezzo. Impeccabile.'],
+ top:['Serata perfetta: tutte le parole tornano a casa felici.','Quattro stelle e nessun imbarazzo: sei un professionista.','Dieci scambi, zero rimpianti. Leggenda del locale.','Tutti soddisfatti, nessun pettegolezzo. Impeccabile.'],
  good:['Bella serata: qualche imbarazzo, nessun rimpianto.','Qualche giro in più, ma alla fine tutti contenti.','Niente male: le coppie giuste si sono trovate.','Hai esitato un po\', ma la serata è riuscita.'],
  low:['Ce l\'hai fatta, ma che fatica.','Tante presentazioni prima di trovare la coppia giusta.','Serata lunga, ma lieto fine.','Più scambi che conclusioni, però alla fine tutti in coppia.'],
  zero:['All\'ultimo scambio, ma tutti in coppia.','Salvato dal gong: le luci si stavano già accendendo.','Ultimo ballo, coppia giusta. Per un pelo.'],
