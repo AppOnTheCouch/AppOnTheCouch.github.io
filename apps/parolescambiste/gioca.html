@@ -41,6 +41,7 @@ h1{font:700 26px/1.1 Fraunces,Georgia,serif;margin:0}
 .cntl{font-size:14px;opacity:.85}
 .share{margin-top:14px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .share pre{margin:0;background:#0003;padding:10px 14px;border-radius:10px;font:15px/1.35 system-ui,sans-serif;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+.share img{display:block;width:min(100%,300px);height:auto;margin:0 auto;border-radius:10px}
 .share .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .share a{text-decoration:none;display:inline-flex;align-items:center}
 .opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
@@ -121,21 +122,34 @@ const END={
  lose:['Sarà per la prossima volta, non ti abbattere.','Non ti abbattere: domani c\'è un\'altra serata.','Stavolta è andata così. Ci riprovi domani?','Peccato, ci eri vicino. Sarà per la prossima volta.']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function winLine(){return pick(left>=max-MIN?END.top:left<=0?END.zero:END.good.concat(END.low))}
-// Testi da condividere. kind: 'anon' schema anonimo, 'full' schema con lettere (solo se non risolto), 'res' solo risultato.
-function grid(letters,withLetters){const saved=cur;cur=letters;const col=colors();cur=saved;
- let k=0,out=[];for(let r=0;r<5;r++){let e='',l=[];for(let c=0;c<5;c++){if(r%2&&c%2){e+='🟦';l.push('·');continue}const i=k++;const x=col[i];e+=x=='g'?'🟩':x=='y'?'🟨':'⬜';l.push(letters[i].toUpperCase())}
-  out.push(withLetters?e+'  '+l.join(' '):e)}return out.join('\n')}
-// Quando l'app esce, inserire qui gli indirizzi degli store: finché sono vuoti la riga non compare.
-const SITE='https://apponthecouch.github.io/apps/parolescambiste/',IOS_URL='',ANDROID_URL='';
-function invite(){const s=[IOS_URL&&`iPhone: ${IOS_URL}`,ANDROID_URL&&`Android: ${ANDROID_URL}`].filter(Boolean);
- return `\n\nProvaci anche tu su: ${SITE}`+(s.length?`\n\nO scarica l'app:\n${s.join('\n')}`:'')}
-function shareText(win,kind){return shareBody(win,kind)+invite()}
-function shareBody(win,kind){
- const n='n. '+num,head=`Parole Scambiste ${n}`;
- if(kind=='res')return win?`Ho risolto Parole Scambiste ${n} in ${max-left} scambi su ${max} ${starStr()}`:`Parole Scambiste ${n}: stavolta ${max} scambi non mi sono bastati.`;
- const line=win?`${starStr()} · ${max-left} scambi su ${max}`:`${max} scambi non sono bastati. Sarà per la prossima volta!`;
- if(win)return `${head}\n${line}\n\nCome si presentavano a inizio gioco:\n${grid(init.split(''),false)}`;
- return `${head}\n${line}\n\nCome sono rimasti a fine gioco:\n${grid(cur,kind=='full')}`}
+// Cosa si condivide. 'anon': una riga, lo schema a quadratini e il link. 'res': solo risultato e link.
+// 'full': immagine con le lettere nelle caselle (solo se non risolto).
+// Il link punta a questa pagina, che di proposito non ha i metadati og: con quelli WhatsApp mostra l'anteprima grande.
+function grid(letters){const saved=cur;cur=letters;const col=colors();cur=saved;
+ let k=0,out=[];for(let r=0;r<5;r++){let e='';for(let c=0;c<5;c++){if(r%2&&c%2){e+='🟦';continue}const x=col[k++];e+=x=='g'?'🟩':x=='y'?'🟨':'⬜'}
+  out.push(e)}return out.join('\n')}
+const SITE='https://apponthecouch.github.io/apps/parolescambiste/gioca.html';
+function shareText(win,kind){
+ const head=`Parole Scambiste n. ${num}`;
+ if(kind=='res')return (win?`Ho risolto ${head} in ${max-left} scambi su ${max} ${starStr()}`:`${head}: stavolta ${max} scambi non mi sono bastati.`)+'\n\n'+SITE;
+ return `${head} ${win?max-left:'X'}/${max}\n\n${grid(win?init.split(''):cur)}\n\n${SITE}`}
+// Immagine PNG della griglia a fine gioco, con gli stessi colori del gioco.
+async function shareImage(){
+ try{await Promise.all([document.fonts.load('700 100px Fraunces'),document.fonts.load('700 40px "Nunito Sans"')])}catch(e){}
+ const W=1080,H=1290,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const box=(l,t,w,h,r,f)=>{x.fillStyle=f;x.beginPath();x.roundRect(l,t,w,h,r);x.fill()};
+ const txt=(s,cx,y,font,f)=>{x.font=font;x.fillStyle=f;x.fillText(s,cx,y)};
+ x.fillStyle='#1f3f8f';x.fillRect(0,0,W,H);x.textAlign='center';x.textBaseline='alphabetic';
+ txt(`Parole Scambiste n. ${num}`,W/2,112,'700 68px Fraunces,Georgia,serif','#f4f6ff');
+ box(60,160,960,960,40,'#2a4ea6');
+ const col=colors(),t=168,g=18,o=84;let k=0;
+ for(let r=0;r<5;r++)for(let q=0;q<5;q++){if(r%2&&q%2)continue;const i=k++,l=o+q*(t+g),y=o+100+r*(t+g);
+  box(l,y,t,t,30,col[i]=='g'?'#3b9c5a':col[i]=='y'?'#e0a92a':'#fbfaf5');
+  x.font='700 98px Fraunces,Georgia,serif';const m=x.measureText('E');
+  txt(cur[i].toUpperCase(),l+t/2,y+t/2+m.actualBoundingBoxAscent/2,x.font,col[i]=='g'?'#ffffff':col[i]=='y'?'#2a1d00':'#1b2340')}
+ txt(`${max} scambi non sono bastati`,W/2,1186,'700 42px "Nunito Sans",system-ui,sans-serif','#f4f6ff');
+ txt('apponthecouch.github.io/apps/parolescambiste',W/2,1242,'400 34px "Nunito Sans",system-ui,sans-serif','#cdd7f5');
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'))}
 function words(){return WORDS.map(w=>w.map(i=>sol[i]).join(''))}
 function finish(_,fresh){const win=cur.join('')==sol;
  if(fresh){const s=store.get('pstats',{p:0,w:0,stars:0,str:0,best:0,last:0});s.p++;if(win){s.w++;s.stars+=stars();s.str=(s.last==num-1)?s.str+1:1;s.last=num;s.best=Math.max(s.best,s.str)}else{s.str=0;s.last=0}store.set('pstats',s);stats()}
@@ -143,10 +157,28 @@ function finish(_,fresh){const win=cur.join('')==sol;
   :`<h2>Peccato!</h2><div>${pick(END.lose)}</div>`;
  if(win)msg.innerHTML+=`<div class="words">${words().map(w=>`<span>${w}</span>`).join('')}</div>`;
  const kinds=win?[['anon','Schema'],['res','Solo risultato']]:[['anon','Schema anonimo'],['full','Schema con lettere'],['res','Solo risultato']];
- msg.innerHTML+=`<div class="share"><div class="opts" role="radiogroup" aria-label="Cosa condividere">${kinds.map(([k,l],i)=>`<button class="opt" role="radio" aria-checked="${i==0}" data-k="${k}">${l}</button>`).join('')}</div><pre id="sp"></pre><div class="row"><a class="btn wa" id="wa" target="_blank" rel="noopener">Condividi su WhatsApp</a><button class="btn pri" id="cp">Copia</button></div></div>`;
- let st='';const pickKind=k=>{st=shareText(win,k);document.getElementById('sp').textContent=st;document.getElementById('wa').href='https://wa.me/?text='+encodeURIComponent(st);document.getElementById('cp').textContent='Copia';msg.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-checked',b.dataset.k==k))};
+ msg.innerHTML+=`<div class="share"><div class="opts" role="radiogroup" aria-label="Cosa condividere">${kinds.map(([k,l],i)=>`<button class="opt" role="radio" aria-checked="${i==0}" data-k="${k}">${l}</button>`).join('')}</div><div id="prev"></div><div class="row" id="acts"></div></div>`;
+ const $=id=>document.getElementById(id);let picked='';
+ const flash=(b,t,old)=>{b.textContent=t;setTimeout(()=>{b.textContent=old},2000)};
+ const showText=k=>{const st=shareText(win,k);$('prev').innerHTML='<pre id="sp"></pre>';$('sp').textContent=st;
+  $('acts').innerHTML='<a class="btn wa" id="wa" target="_blank" rel="noopener">Condividi su WhatsApp</a><button class="btn pri" id="cp">Copia</button>';
+  $('wa').href='https://wa.me/?text='+encodeURIComponent(st);
+  $('cp').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(st);flash(b,'Copiato!','Copia')}catch(err){flash(b,'Copia non riuscita','Copia')}}};
+ // wa.me accetta solo testo: l'immagine passa dal menu di condivisione del telefono, oppure si copia o si scarica.
+ const showImage=async()=>{$('prev').textContent='Preparo l\'immagine…';$('acts').innerHTML='';let blob;
+  try{blob=await shareImage()}catch(e){if(picked=='full')$('prev').textContent='Non riesco a creare l\'immagine.';return}
+  if(picked!='full'||!$('prev'))return;
+  const file=new File([blob],`parole-scambiste-${num}.png`,{type:'image/png'}),url=URL.createObjectURL(blob);
+  $('prev').innerHTML='<img id="si" alt="Schema con le lettere nelle caselle">';$('si').src=url;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   $('acts').innerHTML='<button class="btn wa" id="sh">Condividi immagine</button>';
+   $('sh').onclick=async e=>{const b=e.currentTarget;try{await navigator.share({files:[file]})}catch(err){if(err.name!='AbortError')flash(b,'Condivisione non riuscita','Condividi immagine')}}}
+  else if(window.ClipboardItem&&navigator.clipboard){
+   $('acts').innerHTML='<button class="btn pri" id="ci">Copia immagine</button>';
+   $('ci').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);flash(b,'Copiata!','Copia immagine')}catch(err){flash(b,'Copia non riuscita','Copia immagine')}}}
+  const a=document.createElement('a');a.className='btn';a.id='dl';a.textContent='Scarica';a.href=url;a.download=file.name;$('acts').append(a)};
+ const pickKind=k=>{picked=k;msg.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-checked',b.dataset.k==k));if(k=='full')showImage();else showText(k)};
  msg.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pickKind(b.dataset.k));pickKind(kinds[0][0]);
- document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.writeText(st);e.target.textContent='Copiato!'}catch(err){e.target.textContent='Copia non riuscita'}};
  msg.className='msg on';
  render()}
 function stats(){const s=store.get('pstats',{p:0,w:0,stars:0,str:0,best:0});
