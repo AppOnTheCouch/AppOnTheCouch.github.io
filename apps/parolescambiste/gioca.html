@@ -122,7 +122,7 @@ const END={
  lose:['Sarà per la prossima volta, non ti abbattere.','Non ti abbattere: domani c\'è un\'altra serata.','Stavolta è andata così. Ci riprovi domani?','Peccato, ci eri vicino. Sarà per la prossima volta.']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function winLine(){return pick(left>=max-MIN?END.top:left<=0?END.zero:END.good.concat(END.low))}
-// Cosa si condivide. 'anon': una riga, lo schema a quadratini e il link. 'res': solo risultato e link.
+// Cosa si condivide. Se si vince: una frase e il link. Se si perde si sceglie: 'anon' frase, schema finale a quadratini e link; 'res' frase e link;
 // 'full': immagine con le lettere nelle caselle (solo se non risolto).
 // Il link punta a questa pagina, che di proposito non ha i metadati og: con quelli WhatsApp mostra l'anteprima grande.
 function grid(letters){const saved=cur;cur=letters;const col=colors();cur=saved;
@@ -131,8 +131,9 @@ function grid(letters){const saved=cur;cur=letters;const col=colors();cur=saved;
 const SITE='https://apponthecouch.github.io/apps/parolescambiste/gioca.html';
 function shareText(win,kind){
  const head=`Parole Scambiste n. ${num}`;
- if(kind=='res')return (win?`Ho risolto ${head} in ${max-left} scambi su ${max} ${starStr()}`:`${head}: stavolta ${max} scambi non mi sono bastati.`)+'\n\n'+SITE;
- return `${head} ${win?max-left:'X'}/${max}\n\n${grid(win?init.split(''):cur)}\n\n${SITE}`}
+ const line=win?`Ho risolto ${head} in ${max-left} scambi su ${max} ${starStr()}`:`${head}: stavolta ${max} scambi non mi sono bastati.`;
+ if(win||kind=='res')return `${line}\n\n${SITE}`;
+ return `${line}\n\nIl mio schema alla fine:\n${grid(cur)}\n\n${SITE}`}
 // Immagine PNG della griglia a fine gioco, con gli stessi colori del gioco.
 async function shareImage(){
  try{await Promise.all([document.fonts.load('700 100px Fraunces'),document.fonts.load('700 40px "Nunito Sans"')])}catch(e){}
@@ -156,8 +157,8 @@ function finish(_,fresh){const win=cur.join('')==sol;
  msg.innerHTML=win?`<h2>Tutti in coppia!</h2><div class="stars">${starStr()}</div><div>${winLine()}</div>`
   :`<h2>Peccato!</h2><div>${pick(END.lose)}</div>`;
  if(win)msg.innerHTML+=`<div class="words">${words().map(w=>`<span>${w}</span>`).join('')}</div>`;
- const kinds=win?[['anon','Schema'],['res','Solo risultato']]:[['anon','Schema anonimo'],['full','Schema con lettere'],['res','Solo risultato']];
- msg.innerHTML+=`<div class="share"><div class="opts" role="radiogroup" aria-label="Cosa condividere">${kinds.map(([k,l],i)=>`<button class="opt" role="radio" aria-checked="${i==0}" data-k="${k}">${l}</button>`).join('')}</div><div id="prev"></div><div class="row" id="acts"></div></div>`;
+ const kinds=win?[['res','Risultato']]:[['anon','Schema anonimo'],['full','Schema con lettere'],['res','Solo risultato']];
+ msg.innerHTML+=`<div class="share">${win?'':`<div class="opts" role="radiogroup" aria-label="Cosa condividere">${kinds.map(([k,l],i)=>`<button class="opt" role="radio" aria-checked="${i==0}" data-k="${k}">${l}</button>`).join('')}</div>`}<div id="prev"></div><div class="row" id="acts"></div></div>`;
  const $=id=>document.getElementById(id);let picked='';
  const flash=(b,t,old)=>{b.textContent=t;setTimeout(()=>{b.textContent=old},2000)};
  const showText=k=>{const st=shareText(win,k);$('prev').innerHTML='<pre id="sp"></pre>';$('sp').textContent=st;
